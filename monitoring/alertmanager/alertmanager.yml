@@ -1,0 +1,51 @@
+global:
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'anhlvhe172692@fpt.edu.vn'
+  smtp_auth_username: 'anhlvhe172692@fpt.edu.vn'
+  smtp_auth_password: 'lbki hvff lxbz idgy'
+  smtp_require_tls: true
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 24h  # Only repeat alerts once per day
+  receiver: 'email-alerts'
+
+receivers:
+  - name: 'email-alerts'
+    email_configs:
+      - to: 'vietanh30021160@gmail.com'
+        from: 'anhlvhe172692@fpt.edu.vn'
+        headers:
+          Subject: '[FRACS Alert] {{ .GroupLabels.alertname }}'
+        html: |
+          <h2>🚨 FRACS System Alert</h2>
+          <p><strong>Alert Group:</strong> {{ .GroupLabels.alertname }}</p>
+          
+          {{ range .Alerts }}
+          <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0; border-radius: 5px;">
+            <h3 style="color: {{ if eq .Status "firing" }}#d9534f{{ else }}#5cb85c{{ end }};">
+              Status: {{ .Status }}
+            </h3>
+            <p><strong>Summary:</strong> {{ .Annotations.summary }}</p>
+            <p><strong>Description:</strong> {{ .Annotations.description }}</p>
+            <p><strong>Service:</strong> {{ .Labels.job }}</p>
+            <p><strong>Instance:</strong> {{ .Labels.instance }}</p>
+            <p><strong>Severity:</strong> {{ .Labels.severity }}</p>
+            <p><strong>Started:</strong> {{ .StartsAt.Format "2006-01-02 15:04:05" }}</p>
+            {{ if ne .Status "firing" }}
+            <p><strong>Resolved:</strong> {{ .EndsAt.Format "2006-01-02 15:04:05" }}</p>
+            {{ end }}
+          </div>
+          {{ end }}
+          
+          <hr>
+          <p><small>FRACS Monitoring System</small></p>
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']

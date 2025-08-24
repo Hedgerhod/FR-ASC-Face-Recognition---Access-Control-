@@ -1,0 +1,395 @@
+# Application Configuration
+server:
+  port: 8085 # Main port for HTTP
+  # HTTPS Configuration for secure webhook endpoints
+  ssl:
+    enabled: false # Disable SSL on main port to allow HTTP
+
+spring:
+  application:
+    name: gateway-service
+
+  cloud:
+    gateway:
+      # Global Rate Limiting Configuration
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenish-rate: 10 # Số request được phép mỗi giây
+            redis-rate-limiter.burst-capacity: 20 # Số request tối đa có thể burst
+            redis-rate-limiter.requested-tokens: 1 # Số token mỗi request tiêu thụ
+            key-resolver: "#{@ipKeyResolver}" # Bean để xác định key rate limiting
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/api/**
+          filters:
+            - RewritePath=/user-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+                excludedPaths:
+                  - /api/auth/login
+                  - /api/auth/register
+                  - /api/auth/login/google/url
+                  - /api/auth/register/google/url
+                  - /api/auth/google/callback
+                  - /api/auth/verify
+                  - /api/auth/forgot-password
+                  - /api/auth/refreshtoken
+                  - /api/test/**
+                  - /api/public/**
+                  - /internal/**
+                  - /internal/auth/**
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 20
+                redis-rate-limiter.burst-capacity: 40
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+        - id: access-management-service
+          uri: lb://access-management-service
+          predicates:
+            - Path=/access-management-service/api/**
+          filters:
+            - RewritePath=/access-management-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 30
+                redis-rate-limiter.burst-capacity: 60
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+        - id: access-control-service
+          uri: lb://access-control-service
+          predicates:
+            - Path=/access-control-service/api/**
+          filters:
+            - RewritePath=/access-control-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+                excludedPaths:
+                  - /api/face-scan/process-fast
+                  - /api/face-scan/process-control-point-fast
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 30
+                redis-rate-limiter.burst-capacity: 60
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+        - id: package-service
+          uri: lb://package-service
+          predicates:
+            - Path=/package-service/api/**
+          filters:
+            - RewritePath=/package-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+                excludedPaths:
+                  - /api/public/**
+                  - /internal/**
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 10
+                redis-rate-limiter.burst-capacity: 20
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/payment-service/api/**
+          filters:
+            - RewritePath=/payment-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+                excludedPaths:
+                  - /api/public/**
+                  - /internal/**
+                  - /api/webhooks/paypal
+                  - /api/payments/execute
+                  - /api/payments/cancel
+                  - /api/webhooks/paypal
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 5 # Hạn chế thấp cho payment
+                redis-rate-limiter.burst-capacity: 10
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+        - id: controlpoint-service
+          uri: lb://controlpoint-service
+          predicates:
+            - Path=/controlpoint-service/api/**
+          filters:
+            - RewritePath=/controlpoint-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 12
+                redis-rate-limiter.burst-capacity: 25
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/notification-service/api/**
+          filters:
+            - RewritePath=/notification-service(?<segment>/?.*), ${segment}
+            - name: Authentication
+              args:
+                enabled: true
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenish-rate: 15
+                redis-rate-limiter.burst-capacity: 30
+                redis-rate-limiter.requested-tokens: 1
+                key-resolver: "#{@userKeyResolver}"
+      globalcors:
+        cors-configurations:
+          "[/**]":
+            allowed-origins:
+              - "http://localhost"
+              - "http://localhost:80"
+              - "http://localhost:5173"
+              - "http://127.0.0.1"
+              - "http://127.0.0.1:80"
+              - "http://127.0.0.1:5173"
+              - "http://160.187.240.211"
+              - "http://160.187.240.211:80"
+              - "http://160.187.240.211:8040"
+              - "https://fracs.tech"
+              - "https://www.fracs.tech"
+              - "http://localhost:5173"
+              - "http://127.0.0.1:5173"
+              - "https://api.fracs.tech"
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowed-headers:
+              - "*"
+            exposed-headers:
+              - Authorization
+              - Content-Type
+              - Access-Control-Allow-Origin
+              - Access-Control-Allow-Credentials
+              - X-User-Id
+              - X-Username
+              - X-Roles
+            allow-credentials: true
+            max-age: 3600
+
+    # Spring Cloud LoadBalancer Configuration
+    loadbalancer:
+      # Cấu hình retry cho load balancer
+      retry:
+        enabled: true
+        max-retries-on-same-service-instance: 1
+        max-retries-on-next-service-instance: 1
+        retry-on-all-operations: true
+      # Cấu hình health check
+      health-check:
+        initial-delay: 10s
+        interval: 30s
+      # Cấu hình cache cho service instances
+      cache:
+        enabled: true
+        ttl: 35s
+        capacity: 256
+      # Zone preference
+      zone: zone1
+  # Redis Configuration for Rate Limiting
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+# Eureka Configuration - Optimized to Reduce Verbose Logging
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka}
+    fetch-registry: true
+    register-with-eureka: true
+    registry-fetch-interval-seconds: 60
+    eureka-service-url-poll-interval-seconds: 120
+    initial-instance-info-replication-interval-seconds: 60
+    instance-info-replication-interval-seconds: 60
+    disable-delta: false
+    log-delta-diff: false
+    use-dns-for-fetching-service-urls: false
+    # Connection optimization
+    eureka-server-connect-timeout-seconds: 10
+    eureka-server-read-timeout-seconds: 30
+    eureka-connection-idle-timeout-seconds: 60
+    cache-refresh-executor-thread-pool-size: 2
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 45
+    lease-expiration-duration-in-seconds: 135
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+    metadata-map:
+      zone: zone1
+
+# Actuator endpoints for health checks and metrics
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,metrics,trace,zipkin,prometheus
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+  tracing:
+    sampling:
+      probability: 1.0 # Sample 100% of requests for development (reduce in production)
+  zipkin:
+    tracing:
+      endpoint: https://zipkin.fracs.tech/api/v2/spans
+  # Prometheus metrics configuration
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[spring.cloud.gateway.requests]": true
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}
+    enable:
+      jvm: true
+      system: true
+      "[web.server]": true
+
+# Resilience4j Circuit Breaker Configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      user-service:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        permitted-number-of-calls-in-half-open-state: 3
+        wait-duration-in-open-state: 30s
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        slow-call-duration-threshold: 2s
+      access-management-service:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        permitted-number-of-calls-in-half-open-state: 3
+        wait-duration-in-open-state: 30s
+        failure-rate-threshold: 50
+      access-control-service:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        permitted-number-of-calls-in-half-open-state: 3
+        wait-duration-in-open-state: 30s
+        failure-rate-threshold: 50
+  timelimiter:
+    instances:
+      user-service:
+        timeout-duration: 5s
+      access-management-service:
+        timeout-duration: 5s
+      access-control-service:
+        timeout-duration: 5s
+
+# JWT Configuration
+fracs:
+  app:
+    jwtSecret: 5367566B59703373367639792F423F4528482B4D6251655468576D5A71347437
+    jwtExpirationMs: 86400000
+    jwtRefreshExpirationMs: 604800000
+  # Rate Limiting Configuration
+  rate-limit:
+    global:
+      replenish-rate: 10
+      burst-capacity: 20
+      requested-tokens: 1
+      key-resolver: ipKeyResolver
+    services:
+      user-service:
+        replenish-rate: 20
+        burst-capacity: 40
+        key-resolver: userKeyResolver
+      access-control-service:
+        replenish-rate: 30
+        burst-capacity: 60
+        key-resolver: ipKeyResolver
+      access-management-service:
+        replenish-rate: 30
+        burst-capacity: 60
+        key-resolver: userKeyResolver
+      payment-service:
+        replenish-rate: 5
+        burst-capacity: 10
+        key-resolver: userKeyResolver
+      package-service:
+        replenish-rate: 10
+        burst-capacity: 20
+        key-resolver: userKeyResolver
+      controlpoint-service:
+        replenish-rate: 12
+        burst-capacity: 25
+        key-resolver: userKeyResolver
+      notification-service:
+        replenish-rate: 15
+        burst-capacity: 30
+        key-resolver: userKeyResolver
+
+# Logging Configuration - Production Ready with Reduced Eureka Verbosity
+logging:
+  level:
+    "[org.springframework.cloud.gateway]": WARN
+    "[org.springframework.cloud.loadbalancer]": WARN
+    "[org.springframework.cloud.netflix]": WARN
+    "[com.netflix.eureka]": ERROR
+    "[com.netflix.discovery]": ERROR
+    "[com.netflix.discovery.shared.resolver]": ERROR
+    "[com.netflix.discovery.DiscoveryClient]": WARN
+    "[com.netflix.discovery.EurekaIdentityHeaderFilter]": ERROR
+    "[com.netflix.discovery.shared.MonitoredConnectionManager]": ERROR
+    "[com.netflix.discovery.shared.NamedConnectionPool]": ERROR
+    "[com.netflix.loadbalancer]": WARN
+    "[com.netflix.client]": WARN
+    "[io.micrometer.tracing]": WARN
+    "[brave.Tracing]": WARN
+    "[com.fracs]": INFO
+    # Keep security and error logs
+    "[com.fracs.security]": INFO
+    "[com.fracs.audit]": INFO
+    "[org.springframework.security]": WARN
+    "[io.github.resilience4j]": WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+
+# WebSocket Configuration
+websocket:
+  server:
+    url: ${WEBSOCKET_SERVER_URL:ws://localhost:8090}

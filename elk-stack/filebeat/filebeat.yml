@@ -1,0 +1,67 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/access-control-service/*.log
+    fields:
+      service: access-control-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/api-gateway/*.log
+    fields:
+      service: api-gateway
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/user-service/*.log
+    fields:
+      service: user-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/payment-service/*.log
+    fields:
+      service: payment-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/notification-service/*.log
+    fields:
+      service: notification-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/controlpoint-service/*.log
+    fields:
+      service: controlpoint-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/access-management-service/*.log
+    fields:
+      service: access-management-service
+    fields_under_root: true
+
+  - type: log
+    enabled: true
+    paths:
+      - /dockerfiles/logs/package-service/*.log
+    fields:
+      service: package-service
+    fields_under_root: true
+
+output.logstash:
+  hosts: ["logstash:5044"]

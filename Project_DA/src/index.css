@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Notification styles */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Animation for notification badge */
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom scrollbar for notification panel */
+.notification-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.notification-scrollbar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.notification-scrollbar::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.notification-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Modal styles */
+.notification-modal {
+    z-index: 9999;
+    backdrop-filter: blur(2px);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Ensure modal shows above other components */
+.notification-modal-backdrop {
+    z-index: 9998;
+}
+
+/* Better text wrapping for long content */
+.notification-content {
+    word-wrap: break-word;
+    word-break: break-word;
+}

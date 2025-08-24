@@ -1,0 +1,91 @@
+groups:
+  - name: fracs-microservices
+    rules:
+      # Service Health Alerts - DISABLED until services are running
+      # - alert: ServiceDown
+      #   expr: up{job=~"fracs-.*"} == 0
+      #   for: 1m
+      #   labels:
+      #     severity: critical
+      #   annotations:
+      #     summary: "FRACS service {{ $labels.job }} is down"
+      #     description: "{{ $labels.job }} at {{ $labels.instance }} has been down for more than 1 minute."
+
+      # High Response Time Alerts
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job=~"fracs-.*"}[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time on {{ $labels.job }}"
+          description: "95th percentile response time is {{ $value }}s for {{ $labels.job }} at {{ $labels.instance }}"
+
+      # High Error Rate Alerts
+      - alert: HighErrorRate
+        expr: rate(http_server_requests_seconds_count{job=~"fracs-.*",status=~"5.*"}[5m]) / rate(http_server_requests_seconds_count{job=~"fracs-.*"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate on {{ $labels.job }}"
+          description: "Error rate is {{ $value | humanizePercentage }} for {{ $labels.job }} at {{ $labels.instance }}"
+
+      # Memory Usage Alerts
+      - alert: HighMemoryUsage
+        expr: (jvm_memory_used_bytes{job=~"fracs-.*",area="heap"} / jvm_memory_max_bytes{job=~"fracs-.*",area="heap"}) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.job }}"
+          description: "Memory usage is {{ $value | humanizePercentage }} for {{ $labels.job }} at {{ $labels.instance }}"
+
+      # Database Connection Alerts
+      - alert: HighDatabaseConnectionUsage
+        expr: (hikaricp_connections_active{job=~"fracs-.*"} / hikaricp_connections{job=~"fracs-.*"}) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High database connection usage on {{ $labels.job }}"
+          description: "Database connection usage is {{ $value | humanizePercentage }} for {{ $labels.job }} at {{ $labels.instance }}"
+
+      # Custom FRACS Alerts
+      - alert: HighAccessDenialRate
+        expr: rate(fracs_access_denied_total[5m]) / rate(fracs_access_attempts_total[5m]) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High access denial rate"
+          description: "Access denial rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      - alert: FaceDetectionFailureRate
+        expr: rate(fracs_face_detection_failure_total[5m]) / rate(fracs_face_detection_attempts_total[5m]) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High face detection failure rate"
+          description: "Face detection failure rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      # Disk Space Alert
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low disk space"
+          description: "Disk space is below 10% on {{ $labels.instance }}"
+
+      # CPU Usage Alert
+      - alert: HighCPUUsage
+        expr: system_cpu_usage{job=~"fracs-.*"} > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.job }}"
+          description: "CPU usage is {{ $value | humanizePercentage }} for {{ $labels.job }} at {{ $labels.instance }}"

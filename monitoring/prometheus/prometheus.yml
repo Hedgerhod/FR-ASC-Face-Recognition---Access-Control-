@@ -1,0 +1,89 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert-rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  # FRACS Microservices - Enable only when services are running
+  # - job_name: 'fracs-api-gateway'
+  #   static_configs:
+  #     - targets: ['api-gateway:8080']
+  #   metrics_path: /actuator/prometheus
+  - job_name: 'fracs-controlpoint-service'
+    static_configs:
+      - targets: ['controlpoint-service:8080']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-user-service'
+    static_configs:
+      - targets: ['user-service:8081']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-access-management-service'
+    static_configs:
+      - targets: ['access-management-service:8082']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-access-control-service'
+    static_configs:
+      - targets: ['access-control-service:8083']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-notification-service'
+    static_configs:
+      - targets: ['notification-service:8084']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-api-gateway'
+    static_configs:
+      - targets: ['api-gateway:8085']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-package-service'
+    static_configs:
+      - targets: ['package-service:8086']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  - job_name: 'fracs-payment-service'
+    static_configs:
+      - targets: ['payment-service:8088']
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+
+  # - job_name: 'fracs-package-service'
+  #   static_configs:
+  #     - targets: ['package-service:8086']
+  #   metrics_path: /actuator/prometheus
+  #   scrape_interval: 10s
+
+  # - job_name: 'fracs-payment-service'
+  #   static_configs:
+  #     - targets: ['payment-service:8087']
+  #   metrics_path: /actuator/prometheus
+  #   scrape_interval: 10s
+
+  # - job_name: 'fracs-eureka-server'
+  #   static_configs:
+  #     - targets: ['eureka-server:8761']
+  #   metrics_path: /actuator/prometheus
+  #   scrape_interval: 15s
+
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

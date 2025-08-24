@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="application_name" source="spring.application.name"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>/app/logs/user-service.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>/app/logs/user-service.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <timeZone>Asia/Ho_Chi_Minh</timeZone>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <customFields>{"service":"${application_name}"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- Production logging configuration -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="FILE" />
+    </root>
+
+    <!-- Suppress verbose logs from third-party libraries -->
+    <logger name="org.springframework" level="WARN"/>
+    <logger name="org.springframework.web" level="WARN"/>
+    <logger name="org.springframework.security" level="WARN"/>
+    <logger name="org.springframework.cloud" level="WARN"/>
+    <logger name="org.springframework.cloud.netflix" level="WARN"/>
+    <logger name="org.springframework.cloud.loadbalancer" level="WARN"/>
+    <logger name="org.springframework.data.redis" level="WARN"/>
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.hibernate.SQL" level="WARN"/>
+    <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="WARN"/>
+    <logger name="io.github.resilience4j" level="WARN"/>
+    
+    <!-- Netflix Eureka related loggers - suppress verbose endpoint resolution logs -->
+    <logger name="com.netflix.eureka" level="ERROR"/>
+    <logger name="com.netflix.discovery" level="ERROR"/>
+    <logger name="com.netflix.discovery.shared.resolver" level="ERROR"/>
+    <logger name="com.netflix.discovery.DiscoveryClient" level="WARN"/>
+    <logger name="com.netflix.discovery.EurekaIdentityHeaderFilter" level="ERROR"/>
+    <logger name="com.netflix.discovery.shared.MonitoredConnectionManager" level="ERROR"/>
+    <logger name="com.netflix.discovery.shared.NamedConnectionPool" level="ERROR"/>
+    <logger name="com.netflix.loadbalancer" level="WARN"/>
+    <logger name="com.netflix.client" level="WARN"/>
+    
+    <!-- Application specific loggers - only keep essential logs -->
+    <logger name="com.fracs.user_service" level="INFO"/>
+    <logger name="com.fracs.user_service.repositories.CachedUserRepository" level="WARN"/>
+    <logger name="com.fracs.user_service.services" level="INFO"/>
+    
+    <!-- Audit and security logs -->
+    <logger name="com.fracs.audit" level="INFO"/>
+    <logger name="com.fracs.security" level="INFO"/>
+</configuration>

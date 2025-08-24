@@ -1,0 +1,169 @@
+{
+    "api": {
+        "data": {
+            "listEmployee": [
+                {
+                    "id": "emp001",
+                    "name": "Nguyen Van A",
+                    "face": "https://example.com/images/emp001.jpg",
+                    "phone": "0900000001",
+                    "zone": ["Hanoi"],
+                    "status": true
+                },
+                {
+                    "id": "emp002",
+                    "name": "Tran Thi B",
+                    "face": "https://example.com/images/emp002.jpg",
+                    "phone": "0900000002",
+                    "zone": ["Da Nang", "Hue"],
+                    "status": false
+                },
+                {
+                    "id": "emp003",
+                    "name": "Le Van C",
+                    "face": "https://example.com/images/emp003.jpg",
+                    "phone": "0900000003",
+                    "zone": ["Ho Chi Minh"],
+                    "status": true
+                },
+                {
+                    "id": "emp004",
+                    "name": "Pham Thi D",
+                    "face": "https://example.com/images/emp004.jpg",
+                    "phone": "0900000004",
+                    "zone": null,
+                    "status": true
+                },
+                {
+                    "id": "emp005",
+                    "name": "Vo Van E",
+                    "face": "https://example.com/images/emp005.jpg",
+                    "phone": "0900000005",
+                    "zone": ["Can Tho"],
+                    "status": false
+                },
+                {
+                    "id": "emp006",
+                    "name": "Hoang Thi F",
+                    "face": "https://example.com/images/emp006.jpg",
+                    "phone": "0900000006",
+                    "zone": ["Hai Phong", "Nam Dinh"],
+                    "status": true
+                },
+                {
+                    "id": "emp007",
+                    "name": "Dang Van G",
+                    "face": "https://example.com/images/emp007.jpg",
+                    "phone": "0900000007",
+                    "zone": null,
+                    "status": false
+                },
+                {
+                    "id": "emp008",
+                    "name": "Ngo Thi H",
+                    "face": "https://example.com/images/emp008.jpg",
+                    "phone": "0900000008",
+                    "zone": ["Quang Ninh"],
+                    "status": true
+                },
+                {
+                    "id": "emp009",
+                    "name": "Do Van I",
+                    "face": "https://example.com/images/emp009.jpg",
+                    "phone": "0900000009",
+                    "zone": ["Hanoi"],
+                    "status": true
+                },
+                {
+                    "id": "emp010",
+                    "name": "Bui Thi J",
+                    "face": "https://example.com/images/emp010.jpg",
+                    "phone": "0900000010",
+                    "zone": ["Thanh Hoa"],
+                    "status": false
+                },
+                {
+                    "id": "emp011",
+                    "name": "Nguyen Van K",
+                    "face": "https://example.com/images/emp011.jpg",
+                    "phone": "0900000011",
+                    "zone": ["Vinh Long"],
+                    "status": true
+                },
+                {
+                    "id": "emp012",
+                    "name": "Tran Thi L",
+                    "face": "https://example.com/images/emp012.jpg",
+                    "phone": "0900000012",
+                    "zone": ["Bac Ninh"],
+                    "status": true
+                },
+                {
+                    "id": "emp013",
+                    "name": "Le Van M",
+                    "face": "https://example.com/images/emp013.jpg",
+                    "phone": "0900000013",
+                    "zone": null,
+                    "status": false
+                },
+                {
+                    "id": "emp014",
+                    "name": "Pham Thi N",
+                    "face": "https://example.com/images/emp014.jpg",
+                    "phone": "0900000014",
+                    "zone": ["Nghe An"],
+                    "status": true
+                },
+                {
+                    "id": "emp015",
+                    "name": "Vo Van O",
+                    "face": "https://example.com/images/emp015.jpg",
+                    "phone": "0900000015",
+                    "zone": ["Tien Giang", "Ben Tre"],
+                    "status": true
+                },
+                {
+                    "id": "emp016",
+                    "name": "Hoang Thi P",
+                    "face": "https://example.com/images/emp016.jpg",
+                    "phone": "0900000016",
+                    "zone": ["Soc Trang"],
+                    "status": false
+                },
+                {
+                    "id": "emp017",
+                    "name": "Dang Van Q",
+                    "face": "https://example.com/images/emp017.jpg",
+                    "phone": "0900000017",
+                    "zone": null,
+                    "status": true
+                },
+                {
+                    "id": "emp018",
+                    "name": "Ngo Thi R",
+                    "face": "https://example.com/images/emp018.jpg",
+                    "phone": "0900000018",
+                    "zone": ["Lang Son"],
+                    "status": true
+                },
+                {
+                    "id": "emp019",
+                    "name": "Do Van S",
+                    "face": "https://example.com/images/emp019.jpg",
+                    "phone": "0900000019",
+                    "zone": ["Phu Tho"],
+                    "status": false
+                },
+                {
+                    "id": "emp020",
+                    "name": "Bui Thi T",
+                    "face": "https://example.com/images/emp020.jpg",
+                    "phone": "0900000020",
+                    "zone": ["Dak Lak"],
+                    "status": true
+                }
+            ],
+            "message": "Get Data Success"
+        }
+    }
+}

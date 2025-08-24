@@ -1,0 +1,22 @@
+package vn.edu.fpt.config;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestTemplate;
+
+/**
+ * Configuration for Audit Log Service Client
+ * Configured with @LoadBalanced for Eureka service discovery
+ */
+@Configuration
+public class AuditLogClientConfig {
+
+  @Bean
+  @ConditionalOnMissingBean
+  @LoadBalanced
+  public RestTemplate restTemplate() {
+    return new RestTemplate();
+  }
+}

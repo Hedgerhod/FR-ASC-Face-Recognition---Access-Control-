@@ -1,0 +1,794 @@
+# Global logging configuration for all services
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+    tag: "{{.Name}}"
+
+services:
+  # Eureka Server Cluster (3 nodes for High Availability)
+  eureka-server-1:
+    build:
+      context: ..
+      dockerfile: dockerfiles/eureka-server.Dockerfile
+    container_name: eureka-server-1
+    hostname: eureka-server-1
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8761:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_INSTANCE_HOSTNAME=eureka-server-1
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=true
+      - EUREKA_CLIENT_FETCH_REGISTRY=true
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=eureka-server"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - ./logs/eureka-server-1:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 512m
+    cpus: 0.5
+
+  eureka-server-2:
+    build:
+      context: ..
+      dockerfile: dockerfiles/eureka-server.Dockerfile
+    container_name: eureka-server-2
+    hostname: eureka-server-2
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8762:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_INSTANCE_HOSTNAME=eureka-server-2
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=true
+      - EUREKA_CLIENT_FETCH_REGISTRY=true
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - fracs-network
+    depends_on:
+      eureka-server-1:
+        condition: service_started
+    logging: *default-logging
+    labels:
+      - "service=eureka-server"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    mem_limit: 512m
+    cpus: 0.5
+
+  eureka-server-3:
+    build:
+      context: ..
+      dockerfile: dockerfiles/eureka-server.Dockerfile
+    container_name: eureka-server-3
+    hostname: eureka-server-3
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8763:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_INSTANCE_HOSTNAME=eureka-server-3
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=true
+      - EUREKA_CLIENT_FETCH_REGISTRY=true
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - fracs-network
+    depends_on:
+      eureka-server-1:
+        condition: service_started
+      eureka-server-2:
+        condition: service_started
+    logging: *default-logging
+    labels:
+      - "service=eureka-server"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    mem_limit: 512m
+    cpus: 0.5
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: dockerfiles/api-gateway.Dockerfile
+    container_name: api-gateway
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8085:8085"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms512m -Xmx1g -Duser.timezone=Asia/Ho_Chi_Minh
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./logs/api-gateway:/app/logs
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    # Configure JSON logging for better parsing
+    logging: *default-logging
+    labels:
+      - "service=api-gateway"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1g
+    cpus: 0.5
+
+  # User Service
+  user-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/user-service.Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: user-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8081:8081"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms512m -Xmx1g -Duser.timezone=Asia/Ho_Chi_Minh
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./logs/user-service:/app/logs
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=user-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1.5g
+    cpus: 1
+
+  # Package Service
+  package-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/package-service.Dockerfile
+    container_name: package-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8086:8086"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms512m -Xmx1g
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=package-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - ./logs/package-service:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1.5g
+    cpus: 1
+
+  # Payment Service
+  payment-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/payment-service.Dockerfile
+    container_name: payment-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8088:8088"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms512m -Xmx1g
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - NOTIFICATION_SERVICE_URL=${NOTIFICATION_SERVICE_URL}
+      - SERVICE_API_KEY=${SERVICE_API_KEY}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=payment-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - ./logs/payment-service:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1.5g
+    cpus: 1
+
+  # Notification Service
+  notification-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/notification-service.Dockerfile
+    container_name: notification-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8084:8084"
+      - "8090:8090"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      - SERVICE_API_KEY=${SERVICE_API_KEY}
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=notification-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - ./logs/notification-service:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 512m
+    cpus: 0.5
+
+  # Access Control Service
+  access-control-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/access-control-service.Dockerfile
+    container_name: access-control-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8083:8083"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m -Duser.timezone=Asia/Ho_Chi_Minh
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_KEY}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=access-control-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./logs/access-control-service:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1.5g
+    cpus: 1
+
+  # Access Management Service
+  access-management-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/access-management-service.Dockerfile
+    container_name: access-management-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8082:8082"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m -Duser.timezone=Asia/Ho_Chi_Minh
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_KEY}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=access-management-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - ./logs/access-management-service:/app/logs
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8082/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 1.5g
+    cpus: 1
+
+  # Control Point Service
+  controlpoint-service:
+    build:
+      context: ..
+      dockerfile: dockerfiles/controlpoint-service.Dockerfile
+    container_name: controlpoint-service
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server-1:8761/eureka,http://eureka-server-2:8761/eureka,http://eureka-server-3:8761/eureka
+      - JAVA_OPTS=-Xms256m -Xmx512m
+      # Database Configuration
+      - DB_URL=${DB_URL}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS}
+      - JWT_REFRESH_EXPIRATION_MS=${JWT_REFRESH_EXPIRATION_MS}
+      # Email Configuration
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # AWS Configuration
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - AWS_REKOGNITION_COLLECTION_ID=${AWS_REKOGNITION_COLLECTION_ID}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_PRESIGNED_URL_DURATION_SECONDS=${AWS_S3_PRESIGNED_URL_DURATION_SECONDS}
+      # Google OAuth Configuration
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Security Configuration
+      - SECURITY_AES_SECRET_KEY=${SECURITY_AES_SECRET_KEY}
+      # RabbitMQ Configuration
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
+      - RABBITMQ_VIRTUAL_HOST=${RABBITMQ_VIRTUAL_HOST}
+      # Redis Configuration
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    depends_on:
+      eureka-server-1:
+        condition: service_healthy
+      eureka-server-2:
+        condition: service_healthy
+      eureka-server-3:
+        condition: service_healthy
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=controlpoint-service"
+      - "logging=enabled"
+      - "log.multiline.pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+      - "log.multiline.negate=true"
+      - "log.multiline.match=after"
+    volumes:
+      - ./logs/controlpoint-service:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    mem_limit: 512m
+    cpus: 0.5
+
+  # Frontend (Production Mode - Nginx)
+  frontend:
+    build:
+      context: ..
+      dockerfile: dockerfiles/frontend.Dockerfile
+    container_name: frontend
+    ports:
+      - "8040:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - fracs-network
+    logging: *default-logging
+    labels:
+      - "service=frontend"
+      - "logging=enabled"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:80/",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    mem_limit: 512m
+    cpus: 0.5
+
+networks:
+  fracs-network:
+    driver: bridge

@@ -1,0 +1,81 @@
+# Production Tracing Configuration
+# Use this configuration in production environment
+
+# Distributed Tracing Configuration (Production Settings)
+management:
+  tracing:
+    sampling:
+      probability: 0.1  # Sample only 10% of requests in production to reduce load
+  zipkin:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans  # Use service name for Docker network
+      connect-timeout: 5s
+      read-timeout: 10s
+      sender:
+        type: web  # Use HTTP sender (most reliable)
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,trace
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Logging Configuration (Production - Less Verbose)
+logging:
+  level:
+    "[io.micrometer.tracing]": INFO
+    "[brave.Tracing]": WARN
+    "[org.springframework.cloud.sleuth]": WARN
+    "[brave.http]": WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
+
+# Spring Cloud Configuration for Tracing
+spring:
+  application:
+    name: ${SERVICE_NAME:your-service-name}  # Override this in each service
+
+  # Zipkin specific configurations
+  zipkin:
+    base-url: http://zipkin:9411
+    discovery-client-enabled: false  # Don't use service discovery for Zipkin
+
+# Custom Tracing Properties (Production Optimized)
+tracing:
+  zipkin:
+    base-url: http://zipkin:9411
+  sampling:
+    probability: 0.1  # 10% sampling rate
+
+  # Custom span filtering rules
+  custom:
+    # Skip tracing for health checks and metrics endpoints
+    skip-patterns:
+      - "/actuator/health"
+      - "/actuator/metrics"
+      - "/actuator/prometheus"
+      - "/health"
+      - "/metrics"
+
+    # Tag filtering (add important business context)
+    additional-tags:
+      environment: production
+      version: ${BUILD_VERSION:unknown}
+
+# Brave (Zipkin's Java client) specific configurations
+brave:
+  http:
+    # Don't trace HTTP client calls to these hosts
+    skip-hosts:
+      - "localhost"
+      - "127.0.0.1"
+      - "zipkin"
+      - "zipkin-mysql"
+
+# Async processing configuration
+async:
+  tracing:
+    enabled: true
+    propagation: true

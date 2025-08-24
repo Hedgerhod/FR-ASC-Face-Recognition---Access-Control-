@@ -1,0 +1,68 @@
+stages:
+  - build
+  - test
+  - deploy
+
+# Include security scanning
+include:
+  - template: Security/Dependency-Scanning.gitlab-ci.yml
+
+# Biến dùng lại cho Maven (Java)
+.default-java-job:
+  image: eclipse-temurin:17
+  before_script:
+    - java -version
+    - ./mvnw --version
+  cache:
+    paths:
+      - .m2/repository
+
+# Biến dùng lại cho Node (React)
+.default-node-job:
+  image: node:20
+  before_script:
+    - node -v
+    - npm -v
+  cache:
+    paths:
+      - src/main/Project_DA/node_modules/
+
+# JOB BUILD BACKEND
+build-backend:
+  extends: .default-java-job
+  stage: build
+  script:
+    - ./mvnw clean package -DskipTests -Dmaven.wagon.http.retryHandler.count=3
+  artifacts:
+    paths:
+      - target/*.jar
+
+# JOB BUILD FRONTEND
+build-frontend:
+  extends: .default-node-job
+  stage: build
+  script:
+    - cd src/main/Project_DA
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - src/main/Project_DA/build/
+
+# JOB TEST BACKEND
+unit-test-backend:
+  extends: .default-java-job
+  stage: test
+  script:
+    - ./mvnw test
+
+# JOB DEPLOY
+deploy-job:
+  extends: .default-java-job
+  stage: deploy
+  environment: production
+  script:
+    - echo "Deploying application..."
+    - echo "Application successfully deployed."
+  only:
+    - master
